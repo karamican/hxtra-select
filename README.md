@@ -7,14 +7,24 @@ A local firmware builder for the **standard Line 6 HX Stomp running 3.80.0**. St
 
 [Download the source ZIP](https://github.com/karamican/hxtra-select/archive/refs/heads/main.zip) · [Setup and testing](START-HERE.txt) · [Original HXtra documentation](README-upstream.md)
 
-## Build on Windows
+## Build in a browser
+
+[Open HXtra Select](https://karamican.github.io/hxtra-select/) in desktop Chrome or Edge. You can also download the source ZIP, extract it and open `docs/index.html` directly. No Python installation or local server is needed.
+
+1. Choose individual features or **GR + names + shelf**. Leave all switches off for an exact stock copy.
+2. Select your unchanged [Line 6 HX Stomp 3.80.0 file](https://line6.com/software/readeula.html?rid=12906).
+3. Click **Build firmware** and keep the tab open. The browser downloads Pyodide and NumPy from jsDelivr and processes the files locally. The output goes to Downloads. **Save build settings** exports a separate JSON record.
+
+The builder does not install firmware or connect to your pedal. See [Before testing](#before-testing) below.
+
+## Build on Windows with Python
 
 1. Extract the entire ZIP into a writable folder.
 2. Install 64-bit Python 3.11 or 3.12 if needed. Run **Start-Builder.cmd**. The first run downloads NumPy and Zig from PyPI into a local virtual environment.
 3. Keep the console open. In the browser, choose the features and select your original `HX_Stomp_v3.80.0_0x103966115.hxf` file from [Line 6](https://line6.com/software/readeula.html?rid=12906).
 4. Build and save the result. The builder runs on your computer and never connects to the pedal. Close the console when finished.
 
-For Linux and macOS, follow [START-HERE.txt](START-HERE.txt). Open the selector through the launcher or `python selector.py`. The upstream web page and root `build.py` have their own defaults.
+For Linux and macOS, follow [START-HERE.txt](START-HERE.txt). Open the selector through the launcher or `python selector.py`. The upstream web page in `web/` and root `build.py` have their own defaults.
 
 ## Choose a setup
 
@@ -36,6 +46,8 @@ For Linux and macOS, follow [START-HERE.txt](START-HERE.txt). Open the selector 
 This is unofficial firmware. File checks and offline tests cannot confirm hardware behavior. Back up presets, settings and IRs. [Test from RAM](docs/building.md#try-it-first-from-ram) with official 3.80.0 installed before considering a permanent install. Keep original and generated firmware private.
 
 ## Development
+
+To regenerate the standalone page, install the selector dependencies and run `python make_browser.py ORIGINAL.hxf` followed by `python browser_page.py`. The first step generates a temporary module cache for stock and NAM layouts. Keep that file local. The second packages the source tools and assembled modules in `docs/index.html`. The firmware itself is never packaged. To run the optional browser comparison test, install Playwright with Chromium, set `HX_TEST_WEB=1` and `HX_STOMP_HXF` and run `python -m unittest test_browser_select`.
 
 The launcher copies the upstream source into a temporary directory, then applies the files in [select-src](select-src). Run `python -m unittest test_selector` with the selector dependencies installed. Set `HX_STOMP_HXF` to a local stock file for the optional firmware checks.
 
