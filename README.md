@@ -1,5 +1,8 @@
 # HXtra Select
 
+> [!WARNING]
+> This fork is 100% vibe coded. The Global EQ low shelf hasn't been tested on hardware. Use at your own risk.
+
 A local firmware builder for the **standard Line 6 HX Stomp running 3.80.0**. Start with stock and choose from 23 switches. Leave everything off for a byte-for-byte copy of the input.
 
 [Download the source ZIP](https://github.com/karamican/hxtra_lessfeatures_grvalue/archive/refs/heads/main.zip) · [Setup and testing](START-HERE.txt) · [Original HXtra documentation](README-upstream.md)
