@@ -5,7 +5,7 @@
 
 A local firmware builder for the **standard Line 6 HX Stomp running 3.80.0**. Start with stock and choose from 23 switches. Leave everything off for a byte-for-byte copy of the input.
 
-[Download the source ZIP](https://github.com/karamican/hxtra_lessfeatures_grvalue/archive/refs/heads/main.zip) · [Setup and testing](START-HERE.txt) · [Original HXtra documentation](README-upstream.md)
+[Download the source ZIP](https://github.com/karamican/hxtra-select/archive/refs/heads/main.zip) · [Setup and testing](START-HERE.txt) · [Original HXtra documentation](README-upstream.md)
 
 ## Build on Windows
 
