@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HXtra Select · HX Stomp</title>
+<style>
+*{box-sizing:border-box}body{background:#121516;color:#f4f4eb;font:15px/1.45 system-ui,sans-serif;margin:0}main{max-width:1180px;margin:auto;padding:28px 4vw 70px}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #393e40;padding-bottom:19px}strong{font-size:21px;letter-spacing:-.8px}em{color:#c3ef79;font-style:normal}small,.tag{font:12px monospace;letter-spacing:1px;color:#acb8b8}h1{font-size:clamp(28px,4vw,44px);margin:28px 0 5px;letter-spacing:-1.6px}p{color:#b6bfc1;margin:4px 0 16px}.grid{display:grid;grid-template-columns:1fr 315px;gap:30px;margin-top:22px;align-items:start}article,aside{background:#1b1f21;border:1px solid #353b3c;border-radius:14px;padding:4px 19px;margin-bottom:16px}h2{font-size:17px;margin:14px 0;letter-spacing:-.4px}aside{padding:8px 20px 20px;position:sticky;top:15px}.row{display:flex;align-items:center;gap:14px;cursor:pointer;padding:13px 0;border-top:1px solid #303537}.row span{flex:1}.row b{font-weight:550}.row i{font-style:normal;color:#afb9ba;font-size:13px;display:block;margin-top:2px}.row:has(:checked) b{color:#c3ef79}.row:has(:disabled){opacity:.5}input[type=checkbox]{appearance:none;flex:none;width:38px;height:22px;border-radius:20px;margin:0;background:#4b5457;cursor:pointer}input[type=checkbox]:before{display:block;content:'';margin:3px;background:#d3dadd;width:16px;height:16px;border-radius:50%}input:checked{background:#c3ef79}input:checked:before{transform:translateX(16px);background:#152114}button,select,input[type=text],input::file-selector-button{border:1px solid #465051;background:#292f31;color:inherit;padding:9px 13px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px}button:hover{border-color:#c3ef79}button:disabled{opacity:.5;cursor:default}#go{background:#c3ef79;color:#152114;font-weight:bold;width:100%;padding:13px;border:0}input[type=file]{width:100%;font-size:12px;color:#cdd5d4}input::file-selector-button{margin-right:8px}fieldset{padding:0;margin:0;border:0;min-width:0}aside p,aside label,summary{font-size:13px}progress{width:100%;accent-color:#c3ef79;height:9px}.note{font-size:13px;color:#ffca87;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}#state{margin-top:12px;color:#c3ef79}details{margin:12px 0;color:#acb8b8}summary{cursor:pointer}#choices{font-size:12px;max-height:126px;overflow:auto}.extra{margin:0 0 14px}#count{font-size:34px;font-weight:650;letter-spacing:-1px;color:#c3ef79}a{color:#c3ef79}#file{margin:8px 0 14px}.actions{display:flex;gap:6px;flex-wrap:wrap}#report{display:inline-block;margin-top:8px}#report[hidden]{display:none}
+@media(max-width:820px){.grid{grid-template-columns:1fr;gap:0}aside{position:static}main{padding:18px 4vw 40px}}
+</style>
+<main><header><strong>HXtra <em>Select</em></strong><small>HX STOMP &nbsp; / &nbsp; 3.80.0 &nbsp; / &nbsp; LOCAL</small></header>
+<h1>Choose your firmware</h1><p>Start with stock. Only the switches you turn on are included.</p>
+<fieldset id="form"><div class="bar"><small>FEATURES</small><div class="actions"><button id="clear">Stock</button><button id="five">My v5 setup</button><button id="all">Select all</button></div></div>
+<div class="grid"><section id="groups"></section><aside><h2>Your build</h2><div><span id="count">0</span> <span id="total"></span></div>
+<details><summary>Review selection</summary><div id="choices"></div></details><div class="bar"><small>DSP CODE SPACE</small><span id="space"></span></div><progress id="meter"></progress><p>Shared extension memory, separate from your preset’s DSP usage.</p>
+<label for="file">Original HX Stomp 3.80.0 firmware</label><input id="file" type="file" accept=".hxf">
+<p class="note" id="warning"></p><button id="go" disabled>Choose firmware first</button><div role="status" id="state"></div><a id="report" hidden>Save build settings</a>
+<p style="margin-top:16px">Unofficial firmware. Back up presets, settings and IRs. Test in RAM on stock 3.80.0 first. This tool never connects to your pedal.</p></aside></div></fieldset></main>
+<script>
+const meta=%%META%%, $=id=>document.getElementById(id);
+const groups=[
+['Metering & EQ',[
+['GR','Gain reduction meter','Adds position, direction and size controls to supported compressors.'],
+['NUMBERS','Numbers inside the meter','Show dB thresholds only in lit segments. Requires the meter.'],
+['REAL_NAMES','Real block names','Use mapped model names in the browser and Edit view.'],
+['SHELF','Global EQ shelf switch','Experimental. Minimum Low Q reads Shelf. Turn up for a peak. The graph may still show a bell.'],
+['DSP_METER','DSP usage','Show per-block costs and total usage.']]],
+['Startup & display',[
+['BOOT_LOGO','Boot picture','HXtra logo or your own PNG. Leave off for the original picture.'],
+['BOOT_LINE','Boot text','Replace the firmware line independently of the picture.'],
+['BPM','Tempo display','Home screen BPM readout and beat indicator.']]],
+['LEDs & color',[
+['TAP_COLOR','Tap LED color','Choose a ring color, rainbow or random on the device.'],
+['PRESET_COLOR','Preset LED colors','Set a default and a color for each preset.'],
+['LABEL_COLOR','Teal labels','Highlight added settings and block parameters.'],
+['BREATHING_LINE','Animated divider','Choose motion, speed and color, including rainbow.']]],
+['Footswitches & snapshots',[
+['MORE_SNAPSHOTS','Six snapshots','Press the lit snapshot switch to change banks. Adds MIDI selection for 4–6.'],
+['LONG_PRESS','Long press actions','Assign holds on FS1–5. Short presses activate on release.'],
+['CC_TAP','Tap in Command Center','Assign tap tempo to a footswitch per preset.'],
+['TUNER','Tuner controls','Press or hold activation and settings lock.']]],
+['Models & routing',[
+['NAM','NAM A2 Lite','Replaces Xenomorph Fuzz Mono. Choose the simultaneous block count.'],
+['CLICK','Metronome','Adds a metronome block in the Looper category.'],
+['FX_GATE','FX return gate','Gate controls on FX Loop and Return blocks.'],
+['GATE_SC','Noise Gate sidechain','Use the input signal to trigger a Noise Gate block.'],
+['USB_MONITOR','USB monitoring','Adds Path A routing to Send, USB or both Main and Send.']]],
+['Developer tools',[
+['SCREEN_MIRROR','Screen mirror','Allow the HXtra desktop tool to read the screen over USB.'],
+['USB_INPUT','Remote control over USB','Allow companion software to send button, knob and switch events.']]]];
+const items=groups.flatMap(g=>g[1]),ids=items.map(x=>x[0]);
+if(ids.map(x=>'HX_'+x).sort().join()!=meta.flags.sort().join())throw Error('Feature manifest mismatch');
+const extra={NAM:'<label>Simultaneous blocks <select id="slots"><option>1</option><option selected>2</option><option>3</option></select></label>',BOOT_LINE:'<input id="line" type="text" aria-label="Boot text" value="HXtra" maxlength="23">',BOOT_LOGO:'<input id="art" type="file" aria-label="Custom boot image" accept=".png"><p>Optional 320 × 181 or 320 × 240 PNG</p>'};
+$('groups').innerHTML=groups.map(([name,rows])=>'<article><h2>'+name+'</h2>'+rows.map(([id,label,note])=>'<label class="row"><span><b>'+label+'</b><i>'+note+'</i></span><input id="'+id+'" type="checkbox"></label>'+(extra[id]?'<div hidden class="extra" id="x'+id+'">'+extra[id]+'</div>':'')).join('')+'</article>').join('');
+const on=id=>$(id).checked, cfg=()=>({flags:ids.filter(on).map(id=>'HX_'+id),slots:on('NAM')?Number($('slots').value):0,line:on('BOOT_LINE')?$('line').value:''});
+let report;
+function update(){
+ $('NUMBERS').disabled=!on('GR');if(!on('GR'))$('NUMBERS').checked=false;
+ for(const id in extra)$('x'+id).hidden=!on(id);
+ const c=cfg(),cap=meta.room[c.slots],used=c.flags.reduce((t,k)=>t+(meta.cost[k]||0),0);
+ $('count').textContent=c.flags.length;$('total').textContent='of '+ids.length+' selected';
+ $('choices').textContent=items.filter(x=>on(x[0])).map(x=>x[1]).join(' · ')||'Exact copy of the input file';
+ $('space').textContent=used+' / '+cap;$('meter').max=cap;$('meter').value=used;
+ const error=used>cap?'Reduce NAM slots or deselect DSP features.':on('BOOT_LINE')&&(!c.line.trim()||!/^[ -~]+$/.test(c.line))?'Use printable ASCII boot text.':'';
+ $('warning').textContent=error||(on('NAM')?'NAM replaces Xenomorph Fuzz Mono.':'');
+ $('go').disabled=!!error||!$('file').files.length;
+ $('go').textContent=!$('file').files.length?'Choose firmware first':c.flags.length?'Build firmware':'Save stock copy';
+ $('state').textContent='';$('report').hidden=true;
+}
+function choose(list){for(const id of ids)$(id).checked=list.includes(id);$('slots').value='2';update()}
+$('clear').onclick=()=>choose([]);$('five').onclick=()=>choose(['GR','NUMBERS','SHELF','REAL_NAMES']);$('all').onclick=()=>choose(ids);
+$('form').oninput=update;choose([]);
+function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click()}
+$('go').onclick=async()=>{
+ const config=cfg(),file=$('file').files[0],parts=[file],art=$('art').files[0];
+ if(on('BOOT_LOGO')&&art)parts.push(art);
+ $('form').disabled=true;$('report').hidden=true;$('warning').textContent='';
+ try{
+ if(file.size!==45382014)throw Error('Choose the original standard HX Stomp 3.80.0 file.');
+ $('state').textContent='Building locally… Keep this window open.';
+ const r=await fetch(location.href,{method:'POST',headers:{'X-Settings':JSON.stringify(config)},body:new Blob(parts)});
+ if(!r.ok)throw Error(await r.text());
+ const data=await r.blob(),url=URL.createObjectURL(data),name=config.flags.length?'HXtra-Select':'HX-Stomp-Stock';
+ download(url,name+'.hxf');setTimeout(()=>URL.revokeObjectURL(url),60000);
+ if(report)URL.revokeObjectURL(report);
+ report=URL.createObjectURL(new Blob([JSON.stringify({...config,art:parts[1]?.name,sha256:[...new Uint8Array(await crypto.subtle.digest('SHA-256',await data.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('')},null,2)]));
+ $('report').href=report;$('report').download=name+'.json';$('report').hidden=false;
+ $('state').textContent=config.flags.length?'Built and verified. Check Downloads.':'Original file verified and copied.';
+ }catch(e){$('state').textContent='';$('warning').textContent=e.message}finally{$('form').disabled=false}
+};
+</script></html>

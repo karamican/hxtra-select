@@ -1,0 +1,55 @@
+HXtra Select 6  |  Standard HX Stomp 3.80.0 only
+
+Windows
+1. Extract the entire ZIP into a writable folder such as C:\HXSelect.
+2. Install 64-bit Python 3.11 or 3.12 if needed. Include the Python launcher.
+3. Double-click Start-Builder.cmd. The first run downloads NumPy and the Zig
+   compiler package from PyPI into a local .venv. Later runs work offline.
+4. Keep that window open and use the browser tab it opens. If no tab opens,
+   copy the printed 127.0.0.1 URL into Chrome or Edge. Opening the HTML file
+   directly will not work. Close the console after your download finishes.
+
+macOS or Linux
+From the extracted folder, run
+    python3 -m venv .venv
+    .venv/bin/python -m pip install -r requirements-select.txt
+    .venv/bin/python selector.py
+
+Choosing features
+Start with Stock or click My v5 setup for the numbered meter, real names
+and the experimental Global EQ shelf. Each build starts from the original
+HX_Stomp_v3.80.0_0x103966115.hxf. Select it in Your build. The file is
+processed by a server on your own computer. No pedal connection is used.
+The builder calls the local compiler, checks the archive and verifies the
+packed output. The browser saves a new file to Downloads. Save build
+settings records your choices and output SHA-256, not the firmware.
+
+Stock produces an exact copy. All modifications default off. Select all
+also enables the two developer USB commands and uses two NAM slots.
+Numbers require the GR meter. Enable Mtr Size L or XL on one supported
+compressor. At zero reduction no numbers appear. With the optional shelf,
+turn Global EQ Low Q to minimum for Shelf and above minimum for a peak.
+The graph may still show a bell. Try 110 Hz, -5 dB and a separate 40 Hz cut.
+The six-snapshot option adds a second bank. Press the lit snapshot switch
+again to switch between banks. See the included feature notes before saving
+presets. The color switches add their on-device controls where applicable.
+The boot picture and text switches are independent. The early bootloader
+image always stays stock. Optional PNGs must be non-interlaced, 8 bits per
+channel, 320x181 or 320x240, under 2 MB. Leave the file empty for HXtra art.
+
+Before using a build
+Unofficial and untested on hardware. Back up your settings, presets and IRs.
+NAM replaces Xenomorph Fuzz Mono. Check existing presets before enabling
+it. Three NAM slots leave little room for extra DSP features. The meter
+is for extension memory, not audio load. No combination is proven safe by
+passing the file checks. The NAM kernel simulation is not part of this UI.
+Test temporarily from RAM first with official 3.80.0 installed. See
+https://github.com/wisemandenny/hxtra/blob/01708b45004cc2a232e32e8e9020a3237fdad06d/docs/building.md#try-it-first-from-ram
+Use your own output. The public builder has different defaults.
+Keep built firmware private. Do not commit .hxf files or the .venv folder.
+
+Source and licensing
+Based on karamican/hxtra_lessfeatures_grvalue at 01708b45004cc2a232e32e8e9020a3237fdad06d.
+GPL-3.0-or-later. See LICENSE and NOTICE. Changes dated 22 December 2026.
+Use the local selector for opt-in builds. The upstream web builder and
+root build.py retain their own defaults.
