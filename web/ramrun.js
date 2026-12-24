@@ -341,8 +341,22 @@
       }
       o.log("eMMC: the installed firmware matches stock 3.80.0 where the RAM run reads it\n");
     } else if (plan.checks.length) {
-      if (o.strictStomp) throw storageFailure("eMMC initialization failed (status " + hex(f[4], 3) +
-        "). Could not verify stock 3.80.0.");
+      if (o.strictStomp && o.unverifiedDevice !== dev) {
+        var unavailable = storageFailure("eMMC initialization failed (status " + hex(f[4], 3) +
+          "). Could not verify stock 3.80.0.");
+        unavailable.emmcStatus = f[4];
+        // One explicit attempt, scoped to this loader and plan. Re-read INFO
+        // and run normal sector checks if the eMMC has become available.
+        var used = false;
+        unavailable.resumeOnce = async function () {
+          if (used || !(await o.usb.getDevices()).includes(dev))
+            throw fail("gone", "The loader disconnected. Start again from update mode.");
+          used = true;
+          return finishRun(dev, Object.assign({}, o, {unverifiedDevice:dev}));
+        };
+        throw unavailable;
+      }
+      if (o.strictStomp) o.skipped = true;
       o.log("eMMC: not checked (the RAM loader could not start it)\n");
     }
 
@@ -441,6 +455,10 @@
       await dfuLoad(dev, o.loader, o);
       dev = await find(o, LOADER, "loader", 60);
     }
+    return finishRun(dev, o);
+  }
+
+  async function finishRun(dev, o) {
     o.stage("loader");
     try { await loaderRun(dev, o.plan, o); }
     catch (error) {
@@ -449,6 +467,7 @@
     }
     if (!(await gone(o, dev, 5))) throw fail("go", "the RAM loader is still on USB: it refused to start the firmware");
     o.log("started: the firmware runs from RAM; turn the Stomp off and on to go back\n");
+    return {skipped:o.skipped === true};
   }
 
   var api = { run: run, crc32: crc32, parseIn: parseIn, RB: RB, CODES: CODES, LINE6: LINE6, DFU: DFU, LOADER: LOADER };

@@ -207,6 +207,11 @@ const options = {
 };
 RAMRUN.run(options).catch(e => {
   report.retryAvailable = !!e.retryLoader;
+  report.overrideAvailable = !!e.resumeOnce;
+  if (scenario === "strict-override" && e.resumeOnce) {
+    check(!report.loaderWrites && !report.go, "no upload before user confirmation");
+    return e.resumeOnce().then(result => { report.skipped = result.skipped; });
+  }
   if (scenario !== "strict-retry" || !e.retryLoader) throw e;
   report.firstError = e.message;
   return RAMRUN.run({...options, retryLoader:e.retryLoader});

@@ -26,3 +26,10 @@ clean:
 	rm -rf $(B)
 
 .PHONY: all clean
+
+# Separate read-only loader for a user-selected retry after status 0x10b.
+.PHONY: slow
+slow:
+	$(MAKE) -B OUT=$(B)/slow B=$(B)/slow CFLAGS="$(CFLAGS) -DHX_SLOW_VERIFY" $(B)/slow/firmware-ramboot.dfu
+	mkdir -p $(OUT)
+	cp $(B)/slow/firmware-ramboot.dfu $(OUT)/verify-slow.dfu

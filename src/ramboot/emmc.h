@@ -194,8 +194,20 @@ static uint32_t emmc_start(void) {
     if (emmc_cmd(W_CMD3, EMMC_RCA << 16)) return 0x107;
     if (emmc_cmd(W_CMD9, EMMC_RCA << 16)) return 0x108;
     if (emmc_cmd(W_CMD7, EMMC_RCA << 16)) return 0x109;
+#ifdef HX_SLOW_VERIFY
+    /* Optional second attempt only. Give CMD7 time to settle, poll at
+       identification speed first, then use a divided clock for reads. */
+    emmc_ms(50);
+    uint32_t ready_error = emmc_ready();
+    if (ready_error) return 0x11000000u | ready_error;
+    if (emmc_clock(1)) return 0x10A;           /* 6 MHz */
+    emmc_ms(10);
+    ready_error = emmc_ready();
+    if (ready_error) return 0x12000000u | ready_error;
+#else
     if (emmc_clock(0)) return 0x10A;            /* 12 MHz */
     if (emmc_ready()) return 0x10B;
+#endif
 
     static uint32_t ext_csd[128];
     uint32_t e = emmc_block_in(W_CMD8, 0, ext_csd);

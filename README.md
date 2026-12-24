@@ -24,7 +24,12 @@ The browser can test the build you just made over USB. It does not install it pe
 3. Click **Run from RAM** and pick your Stomp. When prompted, click **Continue** to select the update device (LPC, 1FC9:000C), then again for the RAM loader (1209:0001).
 4. Wait for verification and startup. Power cycle to return to the installed firmware. Preset and setting changes made during the test are temporary.
 
-If Windows hides the Stomp, hold PAGE ► while powering it on and retry from update mode. The screen may stay dark. Some Windows drivers block WebUSB. If eMMC initialization or reading fails, note the hexadecimal status. Keep the pedal connected and click **Retry verification**. Select the update device and RAM loader again when prompted. This reuses the same build and starts it only after verification succeeds. If the error repeats, record the code and power cycle the pedal. A stock firmware mismatch stops the run without offering a bypass. Changing any selection clears the RAM plan. Rebuild to test again. See [RAM notes](RAM_RUN.md).
+If Windows hides the Stomp, hold PAGE ► while powering it on and retry from update mode. The screen may stay dark. Some Windows drivers block WebUSB. If eMMC initialization or reading fails, note the hexadecimal status. Keep the pedal connected and click **Retry verification**. Select the update device and RAM loader again when prompted. This reuses the same build and starts it only after verification succeeds.
+For status `0x10b`, try **Retry at lower speed**. This optional, experimental loader waits for storage readiness at 400 kHz before switching to 6 MHz for reads. It changes only the temporary loader. It has not been tested on hardware.
+
+**Run without verification** appears only if storage initialization fails. It requires confirmation for this session and the same connected loader. Use it only with original 3.80.0 installed. The build still relies on the installed firmware, so the Stomp may hang or stay dark until power cycled. A detected mismatch or sector read error stops the run. The RAM integrity checks remain active.
+
+To rebuild the optional loader, run `make -C src/ramboot slow` with Arm GNU GCC 14.2 and then regenerate the page as described below. Changing any selection clears the RAM plan. Rebuild to test again. See [RAM notes](RAM_RUN.md).
 
 ## Build on Windows with Python
 

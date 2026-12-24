@@ -6,7 +6,7 @@ You can try a built `.hxf` on your HX Stomp without installing it. The firmware 
 
 ## From HXtra Select
 
-Use [the browser builder](https://karamican.github.io/hxtra-select/) and follow the [USB instructions](README.md#run-from-ram). Select requires a stock check before transferring the built firmware. It stops if the loader cannot read the eMMC. The upstream instructions below describe a different page.
+Use [the browser builder](https://karamican.github.io/hxtra-select/) and follow the [USB instructions](README.md#run-from-ram). Select checks stock by default. If eMMC initialization fails, a one-time override is available after confirmation. A mismatch or a sector read error still stops the transfer. The upstream instructions below describe a different page.
 
 ## From the upstream setup page
 

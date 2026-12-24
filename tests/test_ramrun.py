@@ -214,3 +214,11 @@ def test_select_read_failure():
     assert r["retryAvailable"] and "0x20000012" in r["message"]
     assert not r["loaderWrites"] and not r["go"]
     assert not fake("emmc-bad")["retryAvailable"]
+
+
+@needs_node
+def test_select_override():
+    r = fake("strict-override")
+    assert r["ok"] and r["go"] and r["memOk"] and r["skipped"] and not r["errors"]
+    for scenario in ("strict-read", "emmc-bad", "strict-xl"):
+        assert not fake(scenario)["overrideAvailable"]
