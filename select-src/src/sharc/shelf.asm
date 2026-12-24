@@ -1,30 +1,14 @@
-.section dm EQ_DM
-EQ_Q707: .word 0x3f34fdf4
 .section pm EQ_PM
-// 3.80 standard Stomp: the stock 0x102 control at 60ac56 dispatches
-// pids 1..4 via DM 0xc72f5. Type is DM[DM[R12]+0] (60abe8).
-// The stereo parametric low Q writers carry pid 150. Only Global EQ sends the marker.
-// Set type first, then tail-call the normal Q setter to recompute once.
-// Do not mutate the input value shared by writers or the audio callback.
-.equ ORIG_CTRL_102, 0x60ac56
-CTRL_102:
-    R1 = 150;
-    COMP(R4, R1);
-    IF NE JUMP ORIG_CTRL_102;
-    I4 = R8;
-    R0 = DM(0, I4);
-    I4 = R12;
-    R2 = DM(0, I4);
-    I4 = R2;
-    R4 = 4;
-    R1 = 0x40498000;                 // private Global EQ marker from shelf_send
-    COMP(R0, R1);
-    IF NE JUMP eq_peak;
-    R8 = EQ_Q707;
-    R0 = 5;
-    JUMP eq_apply;
-eq_peak:
-    R0 = 7;
-eq_apply:
-    DM(0, I4) = R0;
-    JUMP ORIG_CTRL_102;
+// 3.80 standard Stomp. The 48 kHz coefficient routine reads Q into
+// R9 at 0x60a63d, then jumps through DM[0xc72dc + type] at 0x60a664.
+// Enter only from the type-7 slot. Restore R2 (0x60a661) before either
+// stock destination. Both start by computing their own comparison flags.
+.equ LOW_SHELF, 0x60a761
+.equ PEAK, 0x60a845
+EQ_DISPATCH:
+    R2 = 0x40498000;              // exact Global EQ Low Q marker, 3.1484375
+    COMP(R9, R2);
+    IF EQ JUMP LOW_SHELF (DB);
+    R2 = 0x3f800000;
+    NOP;
+    JUMP PEAK;

@@ -63,11 +63,18 @@ def check(path):
     assert db['models'][1]['words'][13] == 2
     setting = db['models'][1]['params'][1]
     blob = pa.entry4_blob.blob(memoryview(pa.get_entry_swapped(image, 4)).cast('I'), 2)
+    # Check the shipped VISA code at the boundary with the new PM instructions.
+    assert dsp.dm[reg+4] == 0x60ac56
+    assert 'R9 = DM(3,I3)' in visa_dis.decode(dsp.sw, 0x60a63d).text
+    assert '0xc72dc' in visa_dis.decode(dsp.sw, 0x60a64c).text
+    assert 'JUMP (M13,I12)' == visa_dis.decode(dsp.sw, 0x60a664).text
+    shelf = dsp.dm[0xc72dc+5]
+    assert shelf == 0x60a761
     for site in [0x28e1f51c, 0x28e1f9c0, 0x28e1fc6c, 0x28e20042]:
         assert send(code, site, .1, False) == pa.f2u(.1)
         for writer, init in [(795, 1404), (851, 1420)]:
             pid = blob[writer+1]
-            assert pid == blob[init+1] == 150
+            assert pid == blob[init+1] == 4
             sim = ssim.Sim()
             sim.pm = dsp.pm
             sim.dm = dsp.dm.copy()
@@ -80,16 +87,20 @@ def check(path):
                 value = pa.asf(word)
                 assert setting['min'] <= value <= setting['max']
                 assert value == (3.1484375 if expected == 5 else pa.asf(pa.f2u(q or .1)))
-                sim.dm[400] = word
-                sim.u[4], sim.u[8], sim.u[12] = pid, 400, 600
-                sim.pc = dsp.dm[reg+4]
-                for _ in range(30):
-                    if sim.pc == 0x60ac56:
-                        break
-                    sim.step()
-                assert sim.pc == 0x60ac56 and sim.u[4] == 4
-                assert sim.dm[800] == expected and sim.dm[400] == word
-                assert sim.dm[sim.u[8]] == (0x3f34fdf4 if expected == 5 else word)
+                # Start at the actual type-7 table destination. R9 is the
+                # stored Q. Recheck on changes to gain and frequency.
+                for freq, gain in [(200,-12),(110,-5),(200,6)]:
+                    sim.u[:16] = list(range(16))
+                    sim.u[2], sim.u[9] = pa.f2u(1), word
+                    sim.u[7], sim.u[14] = pa.f2u(freq), pa.f2u(10**(gain/20))
+                    before = sim.u[:]
+                    sim.pc = dsp.dm[0xc72dc+7]
+                    for _ in range(10):
+                        if sim.pc in (shelf, 0x60a845):
+                            break
+                        sim.step()
+                    assert sim.pc == (shelf if expected == 5 else 0x60a845)
+                    assert sim.u == before
     print(path, 'passed M4 send and DSP control checks')
 
 

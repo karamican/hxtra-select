@@ -27,7 +27,7 @@ def pair(blob, gain, freq, q=None):
     assert len(set(result))==len(result)==2
     return sorted(result)
 
-def graphs(raw):
+def verify_graphs(raw):
     eb=pa.entry4_blob
     w=memoryview(raw).cast('I')
     assert list(w[:2])==[0x28267e5e,4] and w[5]==len(w)
@@ -40,19 +40,18 @@ def graphs(raw):
     source=pair(ref,1,2)
     assert dest==[104,112] and source==[54,62]
     assert all(ref[j]==5 for j in source) and all(parametric[j]==7 for j in dest)
-    # Tag the low Q writers and their initializer counterparts on both sides.
-    for path,writer,init in [(13,795,1404),(35,851,1420)]:
-        assert parametric[writer:writer+3]==[path,4,1]
-        assert parametric[init:init+2]==[path,4]
-        parametric[writer+1]=parametric[init+1]=150
-    # The stock model is shared with the stereo parametric block. Leave all
-    # IDs, slot lists and model records intact. Ordinary Q=0.1 stays a peak.
-    length,start=w[w[3]+4:w[3]+6]
-    assert length==len(parametric)
-    out=bytearray(raw)
-    struct.pack_into('<%dI'%length,out,start*4,*parametric)
-    assert eb.blob(memoryview(out).cast('I'),2)==parametric
-    return bytes(out)
+
+def redirect_peak(raw, target, symbols):
+    # Match the original L32 block and its dispatch entries, including
+    # both adjacent handlers. Keep the graph, parameter IDs and registry
+    # untouched. Never search for an isolated address in the payload.
+    signature=struct.pack('<13I',4,272,0xc72dc,
+        0x60a666,0x60a686,0x60a6a8,0x60a6d4,0x60a717,
+        symbols['LOW_SHELF'],0x60a7ce,symbols['PEAK'],0x60a896,0x60a8c6)
+    if raw.count(signature)!=1:
+        raise ValueError('Unexpected 3.80 EQ dispatch table')
+    off=raw.index(signature)+4*(3+7)
+    return raw[:off]+struct.pack('<I',target)+raw[off+4:]
 
 import sys,block3
 from pathlib import Path
@@ -68,12 +67,12 @@ def patch(image):
     blocks=[]
     for sec in secs:
         blocks+=(pa.pack_init_l48 if sec.kind=='pm' else pa.pack_init_l32)(sec.addr,sec.words)
-    blocks+=pa.wrap_primitive(raw,'0x102:0x8ce8a',0x8ce8a,(syms['ORIG_CTRL_102'],syms['CTRL_102']))
+    raw=redirect_peak(raw,syms['EQ_DISPATCH'],syms)
     db=pa.parse_entry3_full(pa.get_entry_swapped(image,3))
     model=db['models'][1]
     assert model['name']=='HD2_EQParametricStereo' and model['words'][13]==2
     assert model['params'][1]['name']=='LowQ' and model['params'][1]['min'] < 3.1484375 < model['params'][1]['max']
-    b=graphs(pa.get_entry_swapped(image,4))
-    return pa.l6ia.rebuild_archive(image,{2:pa.l6ia.swap32(pa.inject_sharc_ldr_blocks(raw,blocks)),4:b})[0]
+    verify_graphs(pa.get_entry_swapped(image,4))
+    return pa.l6ia.rebuild_archive(image,{2:pa.l6ia.swap32(pa.inject_sharc_ldr_blocks(raw,blocks))})[0]
 if __name__=='__main__':
     Path(sys.argv[2]).write_bytes(patch(Path(sys.argv[1]).read_bytes()))

@@ -19,7 +19,7 @@ with zipfile.ZipFile(buf,'w') as archive:
 page=read('selector.html').replace('%%META%%',json.dumps(dict(flags=sorted(s.FLAGS),cost=s.COST,room=s.ROOM)))
 page=page[:page.index(' const r=await fetch')]+read('browser_client.js')+' const url='+page.split('data=await r.blob(),url=')[1]
 page=page.replace('LOCAL','BROWSER').replace('Start with stock. Only the switches you turn on are included.',"""Choose your features, then select your original <a href="https://line6.com/software/readeula.html?rid=12906">3.80.0 firmware</a>. Everything runs in this tab. Your files stay on your computer.</p>
-<p style="color:#ffd096">This fork is 100% vibe coded. Shelf v3 needs hardware verification. Earlier versions measured as a bell. Test from RAM first. Use at your own risk.""")
+<p style="color:#ffd096">This fork is 100% vibe coded. Shelf v4 needs hardware verification. Earlier versions measured as a bell. Test from RAM first. Use at your own risk.""")
 page=page.replace('My v5 setup','GR + names + shelf').replace('This tool never connects to your pedal.',"""USB access is optional and starts only with Run from RAM. It loads Python and NumPy from jsDelivr.</p><p><a href="https://github.com/karamican/hxtra-select">Source and instructions</a> · <a href="https://github.com/karamican/hxtra-select/blob/main/LICENSE">GPL-3.0</a>""")
 ram=read('browser_ram.js').replace('%%DFU%%',base64.b64encode((root/'tools/ramboot/firmware-ramboot.dfu').read_bytes()).decode())
 ram=ram.replace('%%SLOW%%',base64.b64encode((root/'tools/ramboot/verify-slow.dfu').read_bytes()).decode())
