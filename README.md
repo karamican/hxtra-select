@@ -1,7 +1,7 @@
 # HXtra Select
 
 > [!WARNING]
-> This fork is 100% vibe coded. The first Global EQ shelf build measured as a bell. The revised shelf (v2) still needs hardware verification. Use at your own risk.
+> This fork is 100% vibe coded. The first two Global EQ shelf builds measured as a bell. The revised shelf (v3) still needs hardware verification. Use at your own risk.
 
 A local firmware builder for the **standard Line 6 HX Stomp running 3.80.0**. Start with stock and choose from 23 switches. Leave everything off for a byte-for-byte copy of the input.
 
@@ -17,7 +17,7 @@ A local firmware builder for the **standard Line 6 HX Stomp running 3.80.0**. St
 
 ### Run from RAM
 
-The browser can test the build you just made over USB. It does not install it permanently. Use a standard HX Stomp with stock 3.80.0 installed. Back up your settings, presets and IRs first. Shelf v2 is unverified on hardware. Test from RAM first.
+The browser can test the build you just made over USB. It does not install it permanently. Use a standard HX Stomp with stock 3.80.0 installed. Back up your settings, presets and IRs first. Shelf v3 is unverified on hardware. Test from RAM first.
 
 1. In desktop Chrome or Edge, build with at least one feature enabled. Follow **Test over USB · Run from RAM** below the download status.
 2. Close HX Edit and Line 6 Updater. Connect only the Stomp and disconnect any other devices in update mode.
@@ -42,7 +42,7 @@ For Linux and macOS, follow [START-HERE.txt](START-HERE.txt). Open the selector 
 
 ## Choose a setup
 
-**Shelf v2** keeps the original stereo parametric model. The Global EQ send routine marks the minimum Low Q for the two low-band DSP controls. The DSP selects the stock Low/High Shelf model’s low filter type (5) or switches back to peak (7). The built-in display graph and the analyzer’s ideal second-order reference may differ from the actual stock shelf shape.
+**Shelf v3** keeps the original stereo parametric model. The Global EQ send routine sends a private Q value (3.1484375) at minimum Low Q. This avoids relying on transmission below the legal range. That exact value is reserved in the shared stereo Parametric EQ and may also activate a shelf if supplied by an imported preset. The DSP selects the stock Low/High Shelf model’s low filter type (5) or switches back to peak (7). The built-in display graph and the analyzer’s ideal second-order reference may differ from the actual stock shelf shape.
 
 To check the switch, start with a blank preset, both cuts off and other bands flat. Measure bypass first and then 200 Hz, −12 dB, Shelf. Expect sustained attenuation below 100 Hz. Turn Low Q up to 0.2 and check that the deepest cut returns to 200 Hz. Repeat a capture with unchanged settings to check the high end. For an offline control-path test, run `python check_shelf.py your-build.hxf` with Unicorn installed.
 

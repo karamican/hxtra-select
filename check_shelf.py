@@ -23,22 +23,32 @@ def send(code, site, q, low=True):
     record = struct.pack('<If', 3, q)
     cpu.mem_write(rec, record)
     cpu.reg_write(arm.UC_ARM_REG_SP, sp)
-    cpu.reg_write(arm.UC_ARM_REG_R1, 123)
+    handle = 0x28462000
+    cpu.mem_write(handle, struct.pack('<II', 0x281d3448, 321))
+    cpu.mem_write(0x281e0d78, struct.pack('<I', 1))
+    cpu.reg_write(arm.UC_ARM_REG_R1, handle)
     cpu.reg_write(arm.UC_ARM_REG_R2, 2 if low else 5)
     cpu.reg_write(arm.UC_ARM_REG_R3, rec)
     cpu.reg_write(arm.UC_ARM_REG_R4, 456)
     cpu.emu_start(site | 1, 0x28df35e8, count=60)
     assert cpu.reg_read(arm.UC_ARM_REG_PC) == 0x28df35e8
-    assert cpu.reg_read(arm.UC_ARM_REG_R1) == 123
+    assert cpu.reg_read(arm.UC_ARM_REG_R1) == handle
     assert cpu.reg_read(arm.UC_ARM_REG_R2) == (2 if low else 5)
     data = cpu.mem_read(cpu.reg_read(arm.UC_ARM_REG_R3), 8)
     assert data[:4] == record[:4] and cpu.mem_read(rec, 8) == record
-    cpu.mem_write(0x28df35e8, b'\x70\x47')  # return from stock send
-    cpu.emu_start(0x28df35e9, site + 4, count=12)
+    # Run the real stock buffered dispatch, stubbing only lock/unlock.
+    for addr in [0x28e24c00, 0x28e24bb0]:
+        cpu.mem_write(addr, bytes.fromhex('7047'))
+    cpu.emu_start(0x28df35e9, site + 4, count=120)
+    assert struct.unpack('<I', cpu.mem_read(0x281e0d70, 4))[0] == 1
+    dest, param, value = struct.unpack('<III', cpu.mem_read(0x281de4f0, 12))
+    assert dest == 321 and param == (2 if low else 5)
+    assert value == struct.unpack_from('<I', data, 4)[0]
+    assert cpu.mem_read(rec, 8) == record
     assert cpu.reg_read(arm.UC_ARM_REG_PC) == site+4
     assert cpu.reg_read(arm.UC_ARM_REG_SP) == sp
     assert cpu.reg_read(arm.UC_ARM_REG_R4) == 456
-    return struct.unpack_from('<I', data, 4)[0]
+    return value
 
 
 def check(path):
@@ -51,6 +61,7 @@ def check(path):
     reg, = [i for i in range(0x200000, 0x200610, 8) if dsp.dm.get(i) == 0x102]
     db = pa.parse_entry3_full(pa.get_entry_swapped(image, 3))
     assert db['models'][1]['words'][13] == 2
+    setting = db['models'][1]['params'][1]
     blob = pa.entry4_blob.blob(memoryview(pa.get_entry_swapped(image, 4)).cast('I'), 2)
     for site in [0x28e1f51c, 0x28e1f9c0, 0x28e1fc6c, 0x28e20042]:
         assert send(code, site, .1, False) == pa.f2u(.1)
@@ -62,9 +73,13 @@ def check(path):
             sim.dm = dsp.dm.copy()
             sim.dm[600] = 800
             sim.dm[800] = 7
-            for q, expected in [(.2,7),(.1,5),(.1,5),(.2,7),(.707,7),(10.,7),(None,7)]:
+            for q, expected in [(.2,7),(.1,5),(.1,5),(.2,7),(.707,7),(3.1,7),(3.2,7),(10.,7),(None,7)]:
                 # None is an ordinary stereo Parametric EQ block at Q=0.1.
                 word = send(code, site, q) if q else pa.f2u(.1)
+                # Exercise a range-limited transfer before entering the DSP.
+                value = pa.asf(word)
+                assert setting['min'] <= value <= setting['max']
+                assert value == (3.1484375 if expected == 5 else pa.asf(pa.f2u(q or .1)))
                 sim.dm[400] = word
                 sim.u[4], sim.u[8], sim.u[12] = pid, 400, 600
                 sim.pc = dsp.dm[reg+4]

@@ -27,7 +27,7 @@ normal_text:
 
 @ Only the four Global EQ dispatch sites call this wrapper. The second
 @ 44-byte record is Low Q. Compare its live parameter ID, not a slot guess.
-@ Pass an exact, out-of-range Q marker in a private copy. The settings
+@ Pass an exact, in-range Q marker in a private copy. The settings
 @ store and HX Edit keep the real value. Both send paths copy the value.
 .thumb_func
 shelf_send:
@@ -43,7 +43,7 @@ shelf_send:
     sub sp, #8
     ldr r4, [r3]
     str r4, [sp]
-    ldr r4, =0x3d800000          @ 0.0625, below legal Q 0.1
+    ldr r4, =0x40498000          @ 3.1484375, between normal control steps
     str r4, [sp, #4]
     mov r3, sp
     ldr ip, =0x28df35e9          @ stock shim ignores r0

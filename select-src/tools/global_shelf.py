@@ -72,7 +72,7 @@ def patch(image):
     db=pa.parse_entry3_full(pa.get_entry_swapped(image,3))
     model=db['models'][1]
     assert model['name']=='HD2_EQParametricStereo' and model['words'][13]==2
-    assert model['params'][1]['name']=='LowQ' and model['params'][1]['min']>0.0625
+    assert model['params'][1]['name']=='LowQ' and model['params'][1]['min'] < 3.1484375 < model['params'][1]['max']
     b=graphs(pa.get_entry_swapped(image,4))
     return pa.l6ia.rebuild_archive(image,{2:pa.l6ia.swap32(pa.inject_sharc_ldr_blocks(raw,blocks)),4:b})[0]
 if __name__=='__main__':

@@ -17,7 +17,7 @@ CTRL_102:
     R2 = DM(0, I4);
     I4 = R2;
     R4 = 4;
-    R1 = 0x3d800000;                 // private Global EQ marker from shelf_send
+    R1 = 0x40498000;                 // private Global EQ marker from shelf_send
     COMP(R0, R1);
     IF NE JUMP eq_peak;
     R8 = EQ_Q707;
