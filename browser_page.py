@@ -26,7 +26,7 @@ page=page.replace('<a id="report"', '<a id="ramLink" hidden href="#ramPanel">Tes
 page=page.replace('</fieldset>',  '</fieldset>'+read('browser_ram.html'))
 page=page.replace('function update(){','function update(){setRam(null);').replace(' const config=cfg()', ' setRam(null);const config=cfg()')
 page=page.replace('const groups=',read('web/ramrun.js')+'\n'+ram+'\nconst groups=')
-page=page.replace('</style>', '#ramPanel{border-top:1px solid #465051;padding:12px 0;max-width:780px}#ramStart:enabled,#ramNext{background:#c3ef79;color:#152114;font-weight:bold}#ramStatus{margin-top:12px;color:#c3ef79;overflow-wrap:anywhere}</style>')
+page=page.replace('</style>', '#ramPanel{border-top:1px solid #465051;padding:12px 0;max-width:780px}#ramStart:enabled,#ramRetry,#ramNext{background:#c3ef79;color:#152114;font-weight:bold}#ramStatus{margin-top:12px;color:#c3ef79;overflow-wrap:anywhere}</style>')
 page=page.replace('<script>', f'<script type="text/plain" id="worker">{read("browser_worker.js")}</script><script type="text/plain" id="engine">{base64.b64encode(buf.getvalue()).decode()}</script><script>')
 page=page.replace('</style>','a{color:#c3ef79}#state,#warning{overflow-wrap:anywhere}button:disabled{cursor:default}</style>')
 (root/'docs/index.html').write_text(page,encoding='utf8')

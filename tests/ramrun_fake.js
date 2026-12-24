@@ -140,7 +140,7 @@ class Loader extends Dev {
     const RB = RAMRUN.RB, out = new Uint8Array(n);
     if (s.request === RB.REQ_INFO) {
       out.set([82, 65, 77, 66]);
-      [1, ["emmc-bad","strict-ok"].includes(scenario) ? 3 : 1, 204, 102, 0x10b, 0x1d5a000, 0, RB.HOOK_BASE, RB.STAGE_BASE, RB.DESC, RB.FREE_END, RB.CHUNK]
+      [1, (["emmc-bad","strict-ok","strict-read"].includes(scenario) || report.reset) ? 3 : 1, 204, 102, 0x10b, 0x1d5a000, 0, RB.HOOK_BASE, RB.STAGE_BASE, RB.DESC, RB.FREE_END, RB.CHUNK]
         .forEach((v, i) => put32(out, 4 + 4 * i, v));
     } else if (s.request === RB.REQ_CRC) {
       const b = new Uint8Array(this.len);
@@ -150,12 +150,20 @@ class Loader extends Dev {
       const first = s.value | (s.index << 16), parts = [];
       for (let i = 0; i < this.len; i++) parts.push(emmcSector(first + i));
       put32(out, 0, RAMRUN.crc32(Buffer.concat(parts.map((p) => Buffer.from(p)))));
+      if (scenario === "strict-read") put32(out, 4, 0x20000012);
     } else check(false, "unknown IN request " + s.request);
     return { status: "ok", data: new DataView(out.buffer) };
   }
   async controlTransferOut(s, data) {
     if (this.gone) throw new Error("gone");
     const RB = RAMRUN.RB, arg = (s.value | (s.index << 16)) >>> 0;
+    if (s.request === 2 && s.value === 0x44) {
+      check(!report.loaderWrites && !report.go, "reset before any upload");
+      report.reset = true;
+      usb.unplug(this);
+      usb.plug(new Dfu(), false);
+      return { status: "ok" };
+    }
     if (s.request === RB.REQ_ADDR) this.ptr = arg;
     else if (s.request === RB.REQ_LEN) this.len = arg;
     else if (s.request === RB.REQ_DATA) {
@@ -190,12 +198,18 @@ const start = scenario === "from-dfu" ? new Dfu() : new Line6(scenario === "busy
 if (scenario === "strict-xl") start.productId = 0x4253;
 usb.plug(start, false);
 
-RAMRUN.run({
+const options = {
   usb, plan, loader: image, strictStomp: scenario.startsWith("strict-"),
   sleep: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 5))),
   ask: (s) => { report.ask.push(s); return scenario === "dfu-allowed" ? new Promise(() => {}) : new Promise((r) => setTimeout(r, 100)); },
   unask: () => report.ask.push("unask"),
   stage: (s) => report.stages.push(s),
+};
+RAMRUN.run(options).catch(e => {
+  report.retryAvailable = !!e.retryLoader;
+  if (scenario !== "strict-retry" || !e.retryLoader) throw e;
+  report.firstError = e.message;
+  return RAMRUN.run({...options, retryLoader:e.retryLoader});
 }).then(() => {
   report.ok = true;
   report.dfuOk = report.dfu !== null && report.dfu.length === image.length && report.dfu.every((x, i) => x === image[i]);

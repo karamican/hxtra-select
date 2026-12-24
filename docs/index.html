@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{background:#121516;color:#f4f4eb;font:15px/1.45 system-ui,sans-serif;margin:0}main{max-width:1180px;margin:auto;padding:28px 4vw 70px}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #393e40;padding-bottom:19px}strong{font-size:21px;letter-spacing:-.8px}em{color:#c3ef79;font-style:normal}small,.tag{font:12px monospace;letter-spacing:1px;color:#acb8b8}h1{font-size:clamp(28px,4vw,44px);margin:28px 0 5px;letter-spacing:-1.6px}p{color:#b6bfc1;margin:4px 0 16px}.grid{display:grid;grid-template-columns:1fr 315px;gap:30px;margin-top:22px;align-items:start}article,aside{background:#1b1f21;border:1px solid #353b3c;border-radius:14px;padding:4px 19px;margin-bottom:16px}h2{font-size:17px;margin:14px 0;letter-spacing:-.4px}aside{padding:8px 20px 20px;position:sticky;top:15px}.row{display:flex;align-items:center;gap:14px;cursor:pointer;padding:13px 0;border-top:1px solid #303537}.row span{flex:1}.row b{font-weight:550}.row i{font-style:normal;color:#afb9ba;font-size:13px;display:block;margin-top:2px}.row:has(:checked) b{color:#c3ef79}.row:has(:disabled){opacity:.5}input[type=checkbox]{appearance:none;flex:none;width:38px;height:22px;border-radius:20px;margin:0;background:#4b5457;cursor:pointer}input[type=checkbox]:before{display:block;content:'';margin:3px;background:#d3dadd;width:16px;height:16px;border-radius:50%}input:checked{background:#c3ef79}input:checked:before{transform:translateX(16px);background:#152114}button,select,input[type=text],input::file-selector-button{border:1px solid #465051;background:#292f31;color:inherit;padding:9px 13px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px}button:hover{border-color:#c3ef79}button:disabled{opacity:.5;cursor:default}#go{background:#c3ef79;color:#152114;font-weight:bold;width:100%;padding:13px;border:0}input[type=file]{width:100%;font-size:12px;color:#cdd5d4}input::file-selector-button{margin-right:8px}fieldset{padding:0;margin:0;border:0;min-width:0}aside p,aside label,summary{font-size:13px}progress{width:100%;accent-color:#c3ef79;height:9px}.note{font-size:13px;color:#ffca87;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}#state{margin-top:12px;color:#c3ef79}details{margin:12px 0;color:#acb8b8}summary{cursor:pointer}#choices{font-size:12px;max-height:126px;overflow:auto}.extra{margin:0 0 14px}#count{font-size:34px;font-weight:650;letter-spacing:-1px;color:#c3ef79}a{color:#c3ef79}#file{margin:8px 0 14px}.actions{display:flex;gap:6px;flex-wrap:wrap}#ramLink:not([hidden]){display:block;margin-top:12px}#report{display:inline-block;margin-top:8px}#report[hidden]{display:none}
 @media(max-width:820px){.grid{grid-template-columns:1fr;gap:0}aside{position:static}main{padding:18px 4vw 40px}}
-#ramPanel{border-top:1px solid #465051;padding:12px 0;max-width:780px}#ramStart:enabled,#ramNext{background:#c3ef79;color:#152114;font-weight:bold}#ramStatus{margin-top:12px;color:#c3ef79;overflow-wrap:anywhere}a{color:#c3ef79}#state,#warning{overflow-wrap:anywhere}button:disabled{cursor:default}</style>
+#ramPanel{border-top:1px solid #465051;padding:12px 0;max-width:780px}#ramStart:enabled,#ramRetry,#ramNext{background:#c3ef79;color:#152114;font-weight:bold}#ramStatus{margin-top:12px;color:#c3ef79;overflow-wrap:anywhere}a{color:#c3ef79}#state,#warning{overflow-wrap:anywhere}button:disabled{cursor:default}</style>
 <main><header><strong>HXtra <em>Select</em></strong><small>HX STOMP &nbsp; / &nbsp; 3.80.0 &nbsp; / &nbsp; BROWSER</small></header>
 <h1>Choose your firmware</h1><p>Choose your features, then select your original <a href="https://line6.com/software/readeula.html?rid=12906">3.80.0 firmware</a>. Everything runs in this tab. Your files stay on your computer.</p>
 <p style="color:#ffd096">This fork is 100% vibe coded. The Global EQ low shelf hasn't been tested on hardware. Use at your own risk.</p>
@@ -16,6 +16,8 @@
 <p>Standard HX Stomp with stock 3.80.0 only. Back up first. Close HX Edit and Line 6 Updater. Connect only your Stomp. Leave other USB devices in update mode disconnected.</p>
 <p>Select your Stomp, then follow the prompts as it reconnects. Power off and on to return to installed firmware. Changes made during the test are temporary.</p>
 <button id="ramStart" type="button" disabled>Run from RAM</button>
+<button id="ramRetry" type="button" hidden>Retry verification</button>
+<p id="ramError" role="alert" hidden style="color:#ffd096"></p>
 <button id="ramNext" type="button" hidden>Continue</button>
 <p id="ramStatus" role="status"></p>
 <details><summary>USB troubleshooting</summary>
@@ -383,6 +385,12 @@ const meta={"flags": ["HX_BOOT_LINE", "HX_BOOT_LOGO", "HX_BPM", "HX_BREATHING_LI
     o.log("RAM loader v" + f[0] + ": core " + f[2] + " MHz, EMC " + f[3] + " MHz, eMMC " +
           (f[1] & 2 ? f[5] + " sectors" : "not started (status " + hex(f[4], 3) + ")") + "\n");
 
+    // Only this known, version-checked loader may receive the monitor reset.
+    function storageFailure(message) {
+      var err = fail("emmc", message);
+      if (o.strictStomp) err.retryLoader = dev;
+      return err;
+    }
     var total = plan.regions.reduce(function (s, r) { return s + r.bytes.length; }, 0), done = 0;
     if (plan.checks.length && f[1] & 2) {
       o.stage("emmc");
@@ -390,7 +398,9 @@ const meta={"flags": ["HX_BOOT_LINE", "HX_BOOT_LOGO", "HX_BPM", "HX_BREATHING_LI
         var c = plan.checks[k];
         await vout(RB.REQ_LEN, c[1]);
         var r = await vin(RB.REQ_EMMC_CRC, c[0] & 0xFFFF, c[0] >>> 16, 8);
-        if (r.getUint32(4, true)) throw fail("emmc", "eMMC read failed at sector " + hex(c[0]));
+        var status = r.getUint32(4, true);
+        if (status) throw storageFailure("eMMC read failed (status " + hex(status, 3) +
+          ", entry " + c[3] + ", first sector " + hex(c[0]) + ").");
         if (r.getUint32(0, true) !== c[2] >>> 0) {
           throw fail("emmc", "entry " + c[3] + " on the Stomp is not the stock 3.80.0 firmware the build was made from");
         }
@@ -398,7 +408,8 @@ const meta={"flags": ["HX_BOOT_LINE", "HX_BOOT_LOGO", "HX_BPM", "HX_BREATHING_LI
       }
       o.log("eMMC: the installed firmware matches stock 3.80.0 where the RAM run reads it\n");
     } else if (plan.checks.length) {
-      if (o.strictStomp) throw fail("emmc", "Could not verify the installed stock 3.80.0 firmware.");
+      if (o.strictStomp) throw storageFailure("eMMC initialization failed (status " + hex(f[4], 3) +
+        "). Could not verify stock 3.80.0.");
       o.log("eMMC: not checked (the RAM loader could not start it)\n");
     }
 
@@ -466,6 +477,22 @@ const meta={"flags": ["HX_BOOT_LINE", "HX_BOOT_LOGO", "HX_BPM", "HX_BREATHING_LI
       throw fail("emmc", "Incomplete RAM plan");
     var models = o.strictStomp ? LINE6.filter(d => d.productId === 0x4246) : LINE6;
     var dev = o.strictStomp ? null : (await present(o.usb, LOADER)) || (await present(o.usb, DFU)) || (await present(o.usb, LINE6));
+    if (o.strictStomp && o.retryLoader) {
+      // emmc_start runs once before USB starts. Re-reading REQ_INFO would give
+      // the same cached status. Use the existing 'D' command in usb_mon.h.
+      var previous = o.retryLoader;
+      if (!match(previous, LOADER) || !(await o.usb.getDevices()).includes(previous))
+        throw fail("gone", "The previous loader disconnected. Start again from update mode.");
+      o.stage("reboot");
+      await previous.open();
+      try {
+        await previous.controlTransferOut({requestType:"vendor", recipient:"device",
+          request:2, value:0x44, index:0});
+      } catch (e) { /* reset can disconnect before USB acknowledges */ }
+      finally { try { await previous.close(); } catch (e) { /* disconnected */ } }
+      if (!(await gone(o, previous, 5))) throw fail("gone", "Loader did not restart. Power cycle while holding PAGE ►.");
+      dev = await find(o, DFU, "dfu", 60);
+    }
     if (!dev) {
       try { dev = await o.usb.requestDevice({ filters: o.strictStomp ? models.concat(DFU) : models.concat(DFU, LOADER) }); }
       catch (e) { throw fail("cancel", "no device chosen"); }
@@ -482,7 +509,11 @@ const meta={"flags": ["HX_BOOT_LINE", "HX_BOOT_LOGO", "HX_BPM", "HX_BREATHING_LI
       dev = await find(o, LOADER, "loader", 60);
     }
     o.stage("loader");
-    await loaderRun(dev, o.plan, o);
+    try { await loaderRun(dev, o.plan, o); }
+    catch (error) {
+      try { await dev.close(); } catch (e) { /* disconnected */ }
+      throw error;
+    }
     if (!(await gone(o, dev, 5))) throw fail("go", "the RAM loader is still on USB: it refused to start the firmware");
     o.log("started: the firmware runs from RAM; turn the Stomp off and on to go back\n");
   }
@@ -493,9 +524,17 @@ const meta={"flags": ["HX_BOOT_LINE", "HX_BOOT_LOGO", "HX_BPM", "HX_BREATHING_LI
 })(typeof self !== "undefined" ? self : this);
 
 // The plan is valid only for the last successful build and current selection.
-let ramPlan=null;
+let ramPlan=null, retryLoader=null;
+function resetRetry(){
+ retryLoader=null;
+ $('ramRetry').hidden=true;
+ $('ramStart').hidden=false;
+ $('ramError').hidden=true;
+ $('ramError').textContent='';
+}
 const ramText=text=>{$('ramStatus').textContent=text};
 function setRam(plan,error){
+ resetRetry();
  ramPlan=plan||null;
  $('ramLink').hidden=$('ramPanel').hidden=!plan&&!error;
  $('ramLink').textContent=error?'RAM test unavailable · Details':'Test over USB · Run from RAM';
@@ -511,15 +550,18 @@ const stages={
  loader:'Checking the RAM loader',emmc:'Checking installed firmware',
  upload:'Transferring and verifying RAM',start:'Starting the firmware'
 };
-$('ramStart').onclick=async()=>{
+$('ramStart').onclick=()=>runRam(null);
+$('ramRetry').onclick=()=>{if(retryLoader)runRam(retryLoader)};
+async function runRam(previous){
  if(!ramPlan||!navigator.usb||$('form').disabled)return;
+ resetRetry();
  $('form').disabled=true;
  $('ramStart').disabled=true;
  ramText('Choose your standard HX Stomp.');
  try{
   await RAMRUN.run({
    usb:navigator.usb,plan:ramPlan,loader:Uint8Array.from(atob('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'),c=>c.charCodeAt(0)),
-   strictStomp:true,
+   strictStomp:true,retryLoader:previous,
    stage:s=>{$('ramStatus').dataset.stage=s;ramText(stages[s]+'…')},
    progress:f=>ramText(stages[$('ramStatus').dataset.stage]+' '+Math.round(f*100)+'%'),
    ask:s=>new Promise(resolve=>{
@@ -532,6 +574,15 @@ $('ramStart').onclick=async()=>{
   });
   ramText('RAM transfer complete. Check the pedal. Power cycle to return to installed firmware.');
  }catch(e){
+  if(e.code==='emmc'){
+   $('ramError').textContent=e.message;
+   $('ramError').hidden=false;
+   retryLoader=e.retryLoader||null;
+   $('ramRetry').hidden=!retryLoader;
+   $('ramStart').hidden=!!retryLoader;
+   ramText(retryLoader?'Keep the Stomp connected. Retry verification restarts the temporary loader and checks again. Follow both USB prompts. Your build is still ready.':'Stopped before transfer. Check that the installed firmware is stock 3.80.0.');
+   return;
+  }
   const detail=e.code==='busy'?'Close HX Edit and Line 6 Updater.':e.message;
   ramText('RAM run stopped. '+detail+' If the screen stays dark, power cycle the Stomp.');
  }finally{

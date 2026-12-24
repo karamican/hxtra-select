@@ -197,3 +197,20 @@ def test_select_ram(scenario):
     else:
         assert not r["ok"] and not r["go"] and not r["loaderWrites"]
         assert r["code"] == ("emmc" if scenario == "strict-no-emmc" else "cancel")
+
+
+@needs_node
+def test_select_retry():
+    r = fake("strict-retry")
+    assert r["ok"] and r["go"] and r["reset"] and not r["errors"], r
+    assert "0x10b" in r["firstError"]
+    assert r["ask"] == ["dfu", "loader"] * 2
+    assert r["stages"].count("upload") == 1
+
+
+@needs_node
+def test_select_read_failure():
+    r = fake("strict-read")
+    assert r["retryAvailable"] and "0x20000012" in r["message"]
+    assert not r["loaderWrites"] and not r["go"]
+    assert not fake("emmc-bad")["retryAvailable"]

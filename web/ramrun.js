@@ -318,6 +318,12 @@
     o.log("RAM loader v" + f[0] + ": core " + f[2] + " MHz, EMC " + f[3] + " MHz, eMMC " +
           (f[1] & 2 ? f[5] + " sectors" : "not started (status " + hex(f[4], 3) + ")") + "\n");
 
+    // Only this known, version-checked loader may receive the monitor reset.
+    function storageFailure(message) {
+      var err = fail("emmc", message);
+      if (o.strictStomp) err.retryLoader = dev;
+      return err;
+    }
     var total = plan.regions.reduce(function (s, r) { return s + r.bytes.length; }, 0), done = 0;
     if (plan.checks.length && f[1] & 2) {
       o.stage("emmc");
@@ -325,7 +331,9 @@
         var c = plan.checks[k];
         await vout(RB.REQ_LEN, c[1]);
         var r = await vin(RB.REQ_EMMC_CRC, c[0] & 0xFFFF, c[0] >>> 16, 8);
-        if (r.getUint32(4, true)) throw fail("emmc", "eMMC read failed at sector " + hex(c[0]));
+        var status = r.getUint32(4, true);
+        if (status) throw storageFailure("eMMC read failed (status " + hex(status, 3) +
+          ", entry " + c[3] + ", first sector " + hex(c[0]) + ").");
         if (r.getUint32(0, true) !== c[2] >>> 0) {
           throw fail("emmc", "entry " + c[3] + " on the Stomp is not the stock 3.80.0 firmware the build was made from");
         }
@@ -333,7 +341,8 @@
       }
       o.log("eMMC: the installed firmware matches stock 3.80.0 where the RAM run reads it\n");
     } else if (plan.checks.length) {
-      if (o.strictStomp) throw fail("emmc", "Could not verify the installed stock 3.80.0 firmware.");
+      if (o.strictStomp) throw storageFailure("eMMC initialization failed (status " + hex(f[4], 3) +
+        "). Could not verify stock 3.80.0.");
       o.log("eMMC: not checked (the RAM loader could not start it)\n");
     }
 
@@ -401,6 +410,22 @@
       throw fail("emmc", "Incomplete RAM plan");
     var models = o.strictStomp ? LINE6.filter(d => d.productId === 0x4246) : LINE6;
     var dev = o.strictStomp ? null : (await present(o.usb, LOADER)) || (await present(o.usb, DFU)) || (await present(o.usb, LINE6));
+    if (o.strictStomp && o.retryLoader) {
+      // emmc_start runs once before USB starts. Re-reading REQ_INFO would give
+      // the same cached status. Use the existing 'D' command in usb_mon.h.
+      var previous = o.retryLoader;
+      if (!match(previous, LOADER) || !(await o.usb.getDevices()).includes(previous))
+        throw fail("gone", "The previous loader disconnected. Start again from update mode.");
+      o.stage("reboot");
+      await previous.open();
+      try {
+        await previous.controlTransferOut({requestType:"vendor", recipient:"device",
+          request:2, value:0x44, index:0});
+      } catch (e) { /* reset can disconnect before USB acknowledges */ }
+      finally { try { await previous.close(); } catch (e) { /* disconnected */ } }
+      if (!(await gone(o, previous, 5))) throw fail("gone", "Loader did not restart. Power cycle while holding PAGE ►.");
+      dev = await find(o, DFU, "dfu", 60);
+    }
     if (!dev) {
       try { dev = await o.usb.requestDevice({ filters: o.strictStomp ? models.concat(DFU) : models.concat(DFU, LOADER) }); }
       catch (e) { throw fail("cancel", "no device chosen"); }
@@ -417,7 +442,11 @@
       dev = await find(o, LOADER, "loader", 60);
     }
     o.stage("loader");
-    await loaderRun(dev, o.plan, o);
+    try { await loaderRun(dev, o.plan, o); }
+    catch (error) {
+      try { await dev.close(); } catch (e) { /* disconnected */ }
+      throw error;
+    }
     if (!(await gone(o, dev, 5))) throw fail("go", "the RAM loader is still on USB: it refused to start the firmware");
     o.log("started: the firmware runs from RAM; turn the Stomp off and on to go back\n");
   }

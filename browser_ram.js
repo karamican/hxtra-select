@@ -1,7 +1,15 @@
 // The plan is valid only for the last successful build and current selection.
-let ramPlan=null;
+let ramPlan=null, retryLoader=null;
+function resetRetry(){
+ retryLoader=null;
+ $('ramRetry').hidden=true;
+ $('ramStart').hidden=false;
+ $('ramError').hidden=true;
+ $('ramError').textContent='';
+}
 const ramText=text=>{$('ramStatus').textContent=text};
 function setRam(plan,error){
+ resetRetry();
  ramPlan=plan||null;
  $('ramLink').hidden=$('ramPanel').hidden=!plan&&!error;
  $('ramLink').textContent=error?'RAM test unavailable · Details':'Test over USB · Run from RAM';
@@ -17,15 +25,18 @@ const stages={
  loader:'Checking the RAM loader',emmc:'Checking installed firmware',
  upload:'Transferring and verifying RAM',start:'Starting the firmware'
 };
-$('ramStart').onclick=async()=>{
+$('ramStart').onclick=()=>runRam(null);
+$('ramRetry').onclick=()=>{if(retryLoader)runRam(retryLoader)};
+async function runRam(previous){
  if(!ramPlan||!navigator.usb||$('form').disabled)return;
+ resetRetry();
  $('form').disabled=true;
  $('ramStart').disabled=true;
  ramText('Choose your standard HX Stomp.');
  try{
   await RAMRUN.run({
    usb:navigator.usb,plan:ramPlan,loader:Uint8Array.from(atob('%%DFU%%'),c=>c.charCodeAt(0)),
-   strictStomp:true,
+   strictStomp:true,retryLoader:previous,
    stage:s=>{$('ramStatus').dataset.stage=s;ramText(stages[s]+'…')},
    progress:f=>ramText(stages[$('ramStatus').dataset.stage]+' '+Math.round(f*100)+'%'),
    ask:s=>new Promise(resolve=>{
@@ -38,6 +49,15 @@ $('ramStart').onclick=async()=>{
   });
   ramText('RAM transfer complete. Check the pedal. Power cycle to return to installed firmware.');
  }catch(e){
+  if(e.code==='emmc'){
+   $('ramError').textContent=e.message;
+   $('ramError').hidden=false;
+   retryLoader=e.retryLoader||null;
+   $('ramRetry').hidden=!retryLoader;
+   $('ramStart').hidden=!!retryLoader;
+   ramText(retryLoader?'Keep the Stomp connected. Retry verification restarts the temporary loader and checks again. Follow both USB prompts. Your build is still ready.':'Stopped before transfer. Check that the installed firmware is stock 3.80.0.');
+   return;
+  }
   const detail=e.code==='busy'?'Close HX Edit and Line 6 Updater.':e.message;
   ramText('RAM run stopped. '+detail+' If the screen stays dark, power cycle the Stomp.');
  }finally{
