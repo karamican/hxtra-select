@@ -4,7 +4,11 @@ You can try a built `.hxf` on your HX Stomp without installing it. The firmware 
 
 **Status:** both ways have run NAM A2 Lite on a real HX Stomp: the command line (`tools/hxf_ram.py`, the loader and the hook) and the browser version on the setup page (`web/ramrun.js`, the same steps over WebUSB).
 
-## From the setup page
+## From HXtra Select
+
+Use [the browser builder](https://karamican.github.io/hxtra-select/) and follow the [USB instructions](README.md#run-from-ram). Select requires a stock check before transferring the built firmware. It stops if the loader cannot read the eMMC. The upstream instructions below describe a different page.
+
+## From the upstream setup page
 
 Step 3 of the [setup page](https://nocaseguy.github.io/hx-stomp-nam-lite/web/) has a **Run from RAM** button once step 2 has built the firmware. It needs:
 

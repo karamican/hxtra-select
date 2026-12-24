@@ -184,3 +184,16 @@ def test_plan_of_the_build(tmp_path):
     assert [i for i, *_ in summary["changed"]] == [2, 3, 4, 8]       # 8: the boot picture
     assert summary["end"] <= hxf_ram.RB_STAGE_BASE
     assert sum(len(b) for _, b, _ in regions) < 4 << 20
+
+
+@needs_node
+@pytest.mark.parametrize("scenario", ["strict-ok", "strict-no-emmc", "strict-xl"])
+def test_select_ram(scenario):
+    r = fake(scenario)
+    assert not r["errors"], r
+    if scenario == "strict-ok":
+        assert r["ok"] and r["go"] and r["memOk"] and r["dfuOk"]
+        assert "emmc" in r["stages"]
+    else:
+        assert not r["ok"] and not r["go"] and not r["loaderWrites"]
+        assert r["code"] == ("emmc" if scenario == "strict-no-emmc" else "cancel")

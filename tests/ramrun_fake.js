@@ -140,7 +140,7 @@ class Loader extends Dev {
     const RB = RAMRUN.RB, out = new Uint8Array(n);
     if (s.request === RB.REQ_INFO) {
       out.set([82, 65, 77, 66]);
-      [1, scenario === "emmc-bad" ? 3 : 1, 204, 102, 0x10b, 0x1d5a000, 0, RB.HOOK_BASE, RB.STAGE_BASE, RB.DESC, RB.FREE_END, RB.CHUNK]
+      [1, ["emmc-bad","strict-ok"].includes(scenario) ? 3 : 1, 204, 102, 0x10b, 0x1d5a000, 0, RB.HOOK_BASE, RB.STAGE_BASE, RB.DESC, RB.FREE_END, RB.CHUNK]
         .forEach((v, i) => put32(out, 4 + 4 * i, v));
     } else if (s.request === RB.REQ_CRC) {
       const b = new Uint8Array(this.len);
@@ -187,10 +187,11 @@ const plan = {
 const image = new Uint8Array(4112); for (let i = 0; i < image.length; i++) image[i] = (i * 7) & 255;
 
 const start = scenario === "from-dfu" ? new Dfu() : new Line6(scenario === "busy");
+if (scenario === "strict-xl") start.productId = 0x4253;
 usb.plug(start, false);
 
 RAMRUN.run({
-  usb, plan, loader: image,
+  usb, plan, loader: image, strictStomp: scenario.startsWith("strict-"),
   sleep: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 5))),
   ask: (s) => { report.ask.push(s); return scenario === "dfu-allowed" ? new Promise(() => {}) : new Promise((r) => setTimeout(r, 100)); },
   unask: () => report.ask.push("unask"),

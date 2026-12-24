@@ -25,6 +25,16 @@ class BrowserTest(unittest.TestCase):
                     page.click('#go')
                     page.wait_for_function("!document.querySelector('#form').disabled",timeout=300000)
                     self.assertTrue(page.is_visible('#report'),page.inner_text('#warning'))
+                if preset=='clear':
+                    self.assertFalse(page.is_visible('#ramLink'))
+                else:
+                    self.assertTrue(page.is_visible('#ramLink'),page.inner_text('#ramStatus'))
+                    self.assertTrue(page.evaluate("ramPlan.checks.length>0 && ramPlan.regions.every(r=>r.bytes.length>0)"))
+                    page.click('#ramLink')
+                    self.assertTrue(page.is_visible('#ramStart'))
+                    page.click('#clear')
+                    self.assertTrue(page.evaluate("ramPlan===null"))
+                    self.assertFalse(page.is_visible('#ramStart'))
                 out=Path(work)/'result.hxf'
                 download.value.save_as(out)
                 expected=selector.create(stock.read_bytes(),config)

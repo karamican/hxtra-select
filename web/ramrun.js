@@ -333,6 +333,7 @@
       }
       o.log("eMMC: the installed firmware matches stock 3.80.0 where the RAM run reads it\n");
     } else if (plan.checks.length) {
+      if (o.strictStomp) throw fail("emmc", "Could not verify the installed stock 3.80.0 firmware.");
       o.log("eMMC: not checked (the RAM loader could not start it)\n");
     }
 
@@ -370,7 +371,7 @@
     var clicked = false, end = Date.now() + seconds * 1000;
     o.ask(stage).then(function () { clicked = true; });
     for (;;) {
-      var d = await present(o.usb, filters);
+      var d = o.strictStomp ? null : await present(o.usb, filters);
       if (d) { if (o.unask) o.unask(); return d; }
       if (clicked) break;
       if (Date.now() > end) throw fail("gone", "the Stomp did not come back as the " + stage + " device");
@@ -395,11 +396,16 @@
     o.log = o.log || function () {};
     o.progress = o.progress || function () {};
     o.stage = o.stage || function () {};
-    var dev = (await present(o.usb, LOADER)) || (await present(o.usb, DFU)) || (await present(o.usb, LINE6));
+    // Select requires explicit device selection even when WebUSB remembers access.
+    if (o.strictStomp && (!o.plan.checks.length || !o.plan.regions.length))
+      throw fail("emmc", "Incomplete RAM plan");
+    var models = o.strictStomp ? LINE6.filter(d => d.productId === 0x4246) : LINE6;
+    var dev = o.strictStomp ? null : (await present(o.usb, LOADER)) || (await present(o.usb, DFU)) || (await present(o.usb, LINE6));
     if (!dev) {
-      try { dev = await o.usb.requestDevice({ filters: LINE6.concat(DFU, LOADER) }); }
+      try { dev = await o.usb.requestDevice({ filters: o.strictStomp ? models.concat(DFU) : models.concat(DFU, LOADER) }); }
       catch (e) { throw fail("cancel", "no device chosen"); }
     }
+    if (o.strictStomp && !match(dev, models.concat(DFU))) throw fail("line6", "Select a standard HX Stomp.");
     if (match(dev, LINE6)) {
       o.stage("reboot");
       await rebootToDfu(dev, o);

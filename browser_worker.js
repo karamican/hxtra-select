@@ -24,6 +24,16 @@ self.onmessage=async({data:{file,art,config,archive}})=>{
   p.globals.set('config_json',JSON.stringify(config));
   p.runPython("exec(open('browser_driver.py').read())");
   const out=p.FS.readFile('/repo/result.hxf');
-  postMessage({bytes:out.buffer},[out.buffer]);
+  // A plan failure must not discard a valid download.
+  let plan,ramError;
+  postMessage({status:'Preparing the optional RAM test…'});
+  try{
+   p.runPython("run('', 'tools/hxf_ram.py', 'plan', 'result.hxf', '--stock', 'stock.hxf', '--out', 'ram')");
+   const meta=JSON.parse(p.FS.readFile('/repo/ram/plan.json',{encoding:'utf8'}));
+   plan={checks:meta.checks,regions:meta.regions.map(({addr,label,file})=>({
+    addr,label,bytes:p.FS.readFile('/repo/ram/'+file)
+   }))};
+  }catch(e){ramError=String(e.message||e).trim().split('\n').pop()}
+  postMessage({bytes:out.buffer,plan,ramError},[out.buffer,...(plan?plan.regions.map(r=>r.bytes.buffer):[])]);
  }catch(e){postMessage({error:String(e.message||e).trim().split('\n').slice(-2).join(' ')})}
 };

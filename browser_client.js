@@ -5,7 +5,10 @@
   function finish(msg){
    w.terminate();
    if(msg.error)reject(Error(msg.error));
-   else resolve(new Blob([msg.bytes],{type:'application/octet-stream'}));
+   else {
+    setRam(msg.plan,msg.ramError);
+    resolve(new Blob([msg.bytes],{type:'application/octet-stream'}));
+   }
   }
   w.onerror=()=>finish({error:'Could not start the builder. Check your connection and try a desktop browser.'});
   w.onmessage=({data})=>{

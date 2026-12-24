@@ -15,7 +15,16 @@ A local firmware builder for the **standard Line 6 HX Stomp running 3.80.0**. St
 2. Select your unchanged [Line 6 HX Stomp 3.80.0 file](https://line6.com/software/readeula.html?rid=12906).
 3. Click **Build firmware** and keep the tab open. The browser downloads Pyodide and NumPy from jsDelivr and processes the files locally. The output goes to Downloads. **Save build settings** exports a separate JSON record.
 
-The builder does not install firmware or connect to your pedal. See [Before testing](#before-testing) below.
+### Run from RAM
+
+The browser can test the build you just made over USB. It does not install it permanently. Use a standard HX Stomp with stock 3.80.0 installed. Back up your settings, presets and IRs first. The low shelf is untested on hardware.
+
+1. In desktop Chrome or Edge, build with at least one feature enabled. Follow **Test over USB · Run from RAM** below the download status.
+2. Close HX Edit and Line 6 Updater. Connect only the Stomp and disconnect any other devices in update mode.
+3. Click **Run from RAM** and pick your Stomp. When prompted, click **Continue** to select the update device (LPC, 1FC9:000C), then again for the RAM loader (1209:0001).
+4. Wait for verification and startup. Power cycle to return to the installed firmware. Preset and setting changes made during the test are temporary.
+
+If Windows hides the Stomp, hold PAGE ► while powering it on and retry from update mode. The screen may stay dark. Some Windows drivers block WebUSB. If verification fails, power cycle the pedal. Changing any selection clears the RAM plan. Rebuild to test again. See [RAM notes](RAM_RUN.md).
 
 ## Build on Windows with Python
 
