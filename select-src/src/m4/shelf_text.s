@@ -7,7 +7,7 @@ shelf_text:
     cmp r5, #191
     bne normal_text
     ldr r3, [r1, #4]
-    ldr r12, =0x3dcccd00          @ same threshold as EQ_DISPATCH
+    ldr r12, =0x3e1999c0          @ Low Q <= 0.15 with float rounding allowance
     cmp r3, r12
     bhi normal_text
     ldr r3, =0x28dfe21d

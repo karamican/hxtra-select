@@ -52,6 +52,27 @@ def send(code, site, q, low=True):
     return value
 
 
+def label_is_shelf(code, q, setting=191):
+    """Run the UI call and verify the actual text and return path."""
+    cpu = uc.Uc(uc.UC_ARCH_ARM, uc.UC_MODE_THUMB | uc.UC_MODE_MCLASS)
+    cpu.mem_map(0x28000000, 0x1000000)
+    cpu.mem_write(0x28d8fa80, code)
+    rec, sp = 0x28460000, 0x28464000
+    cpu.mem_write(rec, struct.pack('<If', 3, q))
+    cpu.reg_write(arm.UC_ARM_REG_SP, sp)
+    cpu.reg_write(arm.UC_ARM_REG_R1, rec)
+    cpu.reg_write(arm.UC_ARM_REG_R5, setting)
+    cpu.emu_start(0x28d99d85, 0x28dfe21c, count=20)
+    assert cpu.reg_read(arm.UC_ARM_REG_PC) == 0x28dfe21c
+    ret = cpu.reg_read(arm.UC_ARM_REG_LR)
+    if ret == 0x28d99d89:
+        return False
+    cpu.emu_start(ret, 0x28d99da2, count=16)
+    assert cpu.reg_read(arm.UC_ARM_REG_PC) == 0x28d99da2
+    assert cpu.mem_read(sp + 20, 6) == b'Shelf\0'
+    return True
+
+
 def check(path):
     image = pa.load_l6ia_from_any(path)[0]
     entry = pa.get_entry_swapped(image, 0)
@@ -84,8 +105,12 @@ def check(path):
     assert (shelf, peak) == (0x60a761, 0x60a845)
     sim = ssim.Sim()
     sim.pm = dsp.pm
+    cases = [.1, .14999, .15, .15001, .16, .2, .707, 3.1484375, 10.]
+    for q in cases:
+        assert label_is_shelf(code, q) == (q <= .15)
+        assert not label_is_shelf(code, q, 192)
     for site in [0x28e1f51c, 0x28e1f9c0, 0x28e1fc6c, 0x28e20042]:
-        for q in [.2, .1, .2, .707, 3.1484375, 10.]:
+        for q in cases:
             word = send(code, site, q)
             assert word == pa.f2u(q) == send(code, site, q, False)
             for index in (104,112):
@@ -99,7 +124,7 @@ def check(path):
                     if sim.pc in (shelf,peak):
                         break
                     sim.step()
-                assert sim.pc == (shelf if q == .1 else peak)
+                assert sim.pc == (shelf if q <= .15 else peak)
                 assert sim.u == before
     print(path, 'passed Global EQ isolation and dispatch checks')
 

@@ -1,7 +1,7 @@
 # HXtra Select
 
 > [!WARNING]
-> This fork is 100% vibe coded. The first three Global EQ shelf builds measured as a bell. The revised shelf (v5) still needs hardware verification. Use at your own risk.
+> This fork is 100% vibe coded. The first three Global EQ shelf builds measured as a bell. The revised shelf (v5.1) still needs hardware verification. Use at your own risk.
 
 A local firmware builder for the **standard Line 6 HX Stomp running 3.80.0**. Start with stock and choose from 23 switches. Leave everything off for a byte-for-byte copy of the input.
 
@@ -17,7 +17,7 @@ A local firmware builder for the **standard Line 6 HX Stomp running 3.80.0**. St
 
 ### Run from RAM
 
-The browser can test the build you just made over USB. It does not install it permanently. Use a standard HX Stomp with stock 3.80.0 installed. Back up your settings, presets and IRs first. Shelf v5 is unverified on hardware. Test from RAM first.
+The browser can test the build you just made over USB. It does not install it permanently. Use a standard HX Stomp with stock 3.80.0 installed. Back up your settings, presets and IRs first. Shelf v5.1 is unverified on hardware. Test from RAM first.
 
 1. In desktop Chrome or Edge, build with at least one feature enabled. Follow **Test over USB · Run from RAM** below the download status.
 2. Close HX Edit and Line 6 Updater. Connect only the Stomp and disconnect any other devices in update mode.
@@ -42,11 +42,11 @@ For Linux and macOS, follow [START-HERE.txt](START-HERE.txt). Open the selector 
 
 ## Choose a setup
 
-**Shelf v5** gives the Global EQ low band its own filter type on both channels. Only that type checks for minimum Low Q. All 21 stock filter types retain their original calculation routines. No Q value is reserved. Rebuild any earlier test file before using it. The pedal graph and the analyzer’s second-order reference can differ from the stock shelf shape.
+**Shelf v5.1** gives the Global EQ low band its own filter type on both channels. Low Q at 0.15 or below selects Shelf. Higher values select a peak. All 21 stock filter types retain their original calculation routines. No Q value is reserved. Rebuild any earlier test file before using it. The pedal graph and the analyzer’s second-order reference can differ from the stock shelf shape.
 
 To check the switch, start with a blank preset, both cuts off and other bands flat. Measure bypass first and then 200 Hz, −12 dB, Shelf. Expect sustained attenuation below 100 Hz. Turn Low Q up to 0.2 and check that the deepest cut returns to 200 Hz. Repeat a capture with unchanged settings to check the high end. For an offline control-path test, run `python check_shelf.py your-build.hxf` with Unicorn installed.
 
-**My v5 setup** enables the gain reduction meter, dB labels in lit segments, real block names and the experimental Global EQ shelf. Turn Low Q fully down for **Shelf** and back up for a peak. The graph may still show a bell. Set Mtr Size on a supported compressor to see the meter.
+**My v5 setup** enables the gain reduction meter, dB labels in lit segments, real block names and the experimental Global EQ shelf. Set Low Q to 0.15 or below for **Shelf** and above 0.15 for a peak. The graph may still show a bell. Set Mtr Size on a supported compressor to see the meter.
 
 | Group | Options |
 | --- | --- |
