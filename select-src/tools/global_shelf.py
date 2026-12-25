@@ -1,5 +1,6 @@
 """Experimental HX Stomp 3.80 GlobalEQ.unbal low-band replacement."""
-import struct
+import struct, sys
+from pathlib import Path
 import patch_amp as pa
 import patch_comp as pc
 
@@ -34,6 +35,13 @@ def database(raw):
         offset=desc[field]
         desc[field]=len(out)
         out.extend(raw[offset:offset+size])
+        if field==10:
+            assert orig['strings'][659]=='TypeState'
+            out.extend(struct.pack('<5I',0,527256,659,2,12))
+        if field==11:
+            assert orig['strings'][663]=='Type'
+            out.extend(struct.pack('<8I',0,527256,663,2,13,5,7,7))
+    desc[6]=desc[7]=13
     struct.pack_into('<14I',out,h[6]+56*ident,*desc)
     h[7]+=1
     # Global slot's allowlist and default. Leave stereo FX slot 1 alone.
@@ -48,6 +56,8 @@ def database(raw):
     check=pa.parse_entry3_full(out)
     assert pc.models_view(orig)==pc.models_view({'models':check['models'][:-1]})
     assert all(dict(x,off=0)==dict(y,off=0) for x,y in zip(check['models'][-1]['params'],check['models'][1]['params']))
+    assert len(check['models'][-1]['params'])==13
+    assert check['models'][-1]['params'][12]['slot']==13
     slots=pc.slot_lists(raw)
     slots[98]=(ident,)
     assert pc.slot_lists(out)==slots
@@ -92,9 +102,7 @@ def graphs(raw):
     source=pair(ref,1,2)
     assert dest==[104,112] and source==[54,62]
     assert all(ref[j]==5 for j in source) and all(clone[j]==7 for j in dest)
-    # Change only the two low-band type initializers in the new graph.
-    for index in dest:
-        clone[index]=21
+    clone=add_type_control(clone)
     n,d=w[2],w[3]
     end=d+2*n
     assert w[4]==end
@@ -112,43 +120,54 @@ def graphs(raw):
     assert eb.blob(after,n)==clone
     return bytes(out)
 
-import sys,block3
-from pathlib import Path
-def asm(dm,pm):
-    text=(Path(__file__).resolve().parents[1]/'src/sharc/shelf.asm').read_text()
-    return pa.sasm.assemble(text.replace('EQ_DM',hex(dm)).replace('EQ_PM',hex(pm)),'shelf.asm')
-def dsp_size():
-    secs,_=asm(0xe4850,0xe0000)
-    return 22, sum(len(s.words) for s in secs if s.kind=='pm')
 
-def extend_dispatch(raw,dm,syms):
-    # Copy all existing targets verbatim, including the stock peak.
-    # Only the new 22nd case enters the Q switch. The bounds check
-    # still handles any unknown type using the original fallback.
-    tag=struct.pack('<6I',4,272,0xc72dc,0x60a666,0x60a686,0x60a6a8)
-    if raw.count(tag)!=1:
-        raise ValueError('Unexpected EQ table')
-    targets=list(struct.unpack_from('<21I',raw,raw.index(tag)+12))
-    assert targets[5]==syms['LOW_SHELF'] and targets[7]==syms['PEAK']
-    # VISA short words at 0x60a64c, I4 = table and R15 = exclusive limit.
-    def dispatch(base,count):
-        return struct.pack('<5H',0x0f14,base>>16,base&65535,0x0f8f,count)
-    old=dispatch(0xc72dc,21)
-    if raw.count(old)!=1:
-        raise ValueError('Unexpected 48 kHz EQ selector')
-    return raw.replace(old,dispatch(dm,22)),pa.pack_init_l32(dm,targets+[syms['EQ_DISPATCH']])
+def add_type_control(b):
+    """Add one private integer input feeding native filter type (pid 1) on L/R."""
+    po,pl,ini,ni,pin,npin,sub,ns=b[6],b[7],b[4],b[5],b[10],b[11],b[8],b[9]
+    assert po+pl==pin and pin+4*npin==ini and sub==ini+2*ni and sub+2*ns==len(b)
+    assert b[45:47]==[1,0] and b[13:15]==[1,12] and b[35:37]==[1,4]
+    pm=b[po:po+pl]
+    assert pc.pmap_sizes(pm)==pm[12:18] and pm[21:23]==[12,12]
+    def rows(t,n):
+        return [pm[i:i+n] for i in range(pm[2*t],pm[2*t]+pm[18+t]*n,n)]
+    nodes,edges,slots,states=rows(0,10),rows(2,4),rows(3,4),rows(4,4)
+    data,src=len(pm),len(nodes)
+    nodes.append([nodes[0][0],0,src,pc.INT_INPUT_OP,1,2,0,0,1,0])
+    slots.append([src,12,13,0])
+    states.append([src,12,12,0])
+    for path in (13,35):
+        j=len(nodes)
+        nodes.append([len(pm),0,j,1,0,3,3,3,0,0])
+        pm.extend([path,1,1])
+        edges.append([src,j,0,0])
+    for t,table in [(0,nodes),(2,edges),(3,slots),(4,states)]:
+        pm[2*t]=len(pm)
+        pm[18+t]=len(table)
+        for row in table:
+            pm.extend(row)
+    pm[12:18]=pc.pmap_sizes(pm)
+    out=b[:po]+pm
+    newpin=len(out)
+    out+=b[pin:ini]+[45,13,0,1]
+    newini=len(out)
+    for tag,o in zip(b[ini:sub:2],b[ini+1:sub:2]):
+        assert o<ini
+        out.extend([tag,o+(newpin-pin if pin<=o else 0)])
+    out.extend([1,po+data,1,po+data+3,1,newpin+4*npin])
+    newsub=len(out)
+    out+=b[sub:]
+    out[newpin+4*npin+2]=len(out)
+    out.extend([1,7])  # Default Low Q 0.707 is a peak.
+    out[4:12]=[newini,ni+3,po,len(pm),newsub,ns,newpin,npin+1]
+    return out
 
 def patch(image):
-    dm,pm=block3.place('HX_SHELF')
-    secs,syms=asm(dm,pm)
-    raw=pa.l6ia.swap32(pa.get_entry_swapped(image,2))
-    raw,blocks=extend_dispatch(raw,dm,syms)
-    for sec in secs:
-        assert sec.kind=='pm'
-        blocks+=pa.pack_init_l48(sec.addr,sec.words)
     a=database(pa.get_entry_swapped(image,3))
     b=graphs(pa.get_entry_swapped(image,4))
     assert struct.unpack_from('<I',a,28)==struct.unpack_from('<I',b,8)
-    return pa.l6ia.rebuild_archive(image,{2:pa.l6ia.swap32(pa.inject_sharc_ldr_blocks(raw,blocks)),3:a,4:b})[0]
+    model=pa.parse_entry3_full(a)['models'][-1]
+    assert not pa.pmap_slots_without_param(b,model['words'][13],model['params'])
+    return pa.l6ia.rebuild_archive(image,{3:a,4:b})[0]
+
 if __name__=='__main__':
     Path(sys.argv[2]).write_bytes(patch(Path(sys.argv[1]).read_bytes()))

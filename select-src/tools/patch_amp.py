@@ -399,11 +399,6 @@ def wrap_primitive(e2_raw, spec, entry_addr, ctrl=None):
                             raise SystemExit(f'primitive {pid:#x}: control function {ent[4]:#x}, not {ctrl[0]:#x}')
                         ent[4] = ctrl[1]
                         print(f"[+] Entry 2: its control function is now {ctrl[1]:#x}, which passes the rest to {ctrl[0]:#x}")
-                    # The complete DSP set exceeds Entry 2 by 104 bytes with
-                    # full registry replays. Only the two function fields differ.
-                    # Write that contiguous pair using the same L32 records.
-                    if all(os.environ.get(key) for key in ('HX_GR','HX_SHELF','HX_USB_MONITOR','HX_CLICK','HX_GATE_SC','HX_FX_GATE')) and os.environ.get('HX_NAM_SLOTS') in ('1','2'):
-                        return pack_init_l32(0x200000 + k + 4, ent[4:6])
                     return pack_init_l32(0x200000 + k, ent)
         i += 3 + {5: ((cnt + 1) & ~1) * 3 // 2, 4: cnt, 3: (cnt + 1) // 2, 6: cnt * 2, 10: cnt, 9: cnt}.get(tag, 0)
     raise SystemExit(f'primitive {pid:#x} is not in the registry')
